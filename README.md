@@ -1,13 +1,15 @@
-# Journal Paper Classifier with Spark Streaming & Kafka
+# Journal Paper Classifier with Spark Streaming
 
-A real-time journal paper classification system using **Spark Streaming**, **Kafka**, and **RAG (Retrieval-Augmented Generation)** to automatically categorize research papers into topic-based folders.
+A real-time journal paper classification system using **Spark Streaming** and **RAG (Retrieval-Augmented Generation)** to automatically categorize research papers into topic-based folders.
 
 > 🚀 **Powered by Groq**: Ultra-fast LLM inference with free API tier! Get your free API key at [console.groq.com](https://console.groq.com)
+> 
+> ⚡ **No Kafka Required**: Simple file-based streaming - just drop PDFs into a folder!
 
 ## 🎯 Features
 
-- **Real-time Processing**: Uses Spark Streaming to process papers as they arrive
-- **Kafka Integration**: Scalable message queue for paper submission
+- **Real-time Processing**: Uses Spark Streaming to monitor and process papers as they arrive
+- **Simple File-Based**: No Kafka needed - just drop PDF files into input folder
 - **RAG-based Classification**: Intelligent classification using embeddings and LLM
 - **Automatic Organization**: Papers are automatically moved to category folders
 - **Title Extraction**: Extracts paper titles using AI
@@ -25,37 +27,15 @@ Papers are classified into the following categories:
 ## 🏗️ Architecture
 
 ```
-PDF Papers → Kafka Producer → Kafka Topic → Spark Streaming Consumer → RAG Classifier → Category Folders
+PDF Papers → Input Folder → Spark Streaming Monitor → RAG Classifier → Category Folders
 ```
 
 ## 🔧 Prerequisites
 
 1. **Python 3.8+**
-2. **Apache Kafka** (running locally or remote)
-3. **Apache Spark 3.5.0**
-4. **Groq API Key** (for RAG classification)
+2. **Java 8 or 11** (for Spark)
+3. **Groq API Key** (for RAG classification - FREE at console.groq.com)
 
-### Install Kafka (Windows)
-
-1. Download Kafka from [Apache Kafka Downloads](https://kafka.apache.org/downloads)
-2. Extract to a directory (e.g., `C:\kafka`)
-3. Start Zookeeper:
-   ```powershell
-   cd C:\kafka
-   .\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
-   ```
-4. Start Kafka (in a new terminal):
-   ```powershell
-   cd C:\kafka
-   .\bin\windows\kafka-server-start.bat .\config\server.properties
-   ```
-
-### Create Kafka Topic
-
-```powershell
-cd C:\kafka
-.\bin\windows\kafka-topics.bat --create --topic journal-papers --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
-```
 
 ## 📦 Installation
 
@@ -82,7 +62,7 @@ cd C:\kafka
 
 ### Step 1: Start the Spark Streaming Consumer
 
-This will listen for papers from Kafka and classify them:
+This will monitor the input folder and classify papers automatically:
 
 ```powershell
 python spark_streaming_consumer.py
@@ -93,27 +73,36 @@ You should see:
 ============================================================
 Spark Streaming Paper Classifier Started
 ============================================================
-Kafka Topic: journal-papers
-Kafka Servers: localhost:9092
+Input Directory: ./input_papers
 Output Directory: ./classified_papers
 Categories: Machine Learning, Deep Learning, Cloud Computing, IOT, Big Data
 ============================================================
 
-🚀 Streaming started! Waiting for papers...
+🚀 Streaming started! Monitoring: ./input_papers
+Drop PDF files into the input directory to process them.
 Press Ctrl+C to stop
 ```
 
-### Step 2: Submit Papers (in a new terminal)
+### Step 2: Submit Papers (Choose one method)
 
-**Submit a single paper**:
+**Method 1: Using the submission script**
 ```powershell
-python kafka_producer.py path/to/paper.pdf
+# Single paper
+python submit_papers.py path/to/paper.pdf
+
+# All papers from a directory
+python submit_papers.py path/to/papers/
 ```
 
-**Submit all papers from a directory**:
+**Method 2: Manually copy files**
 ```powershell
-python kafka_producer.py path/to/papers/
+# Just copy PDF files to the input folder
+copy path\to\your\papers\*.pdf input_papers\
 ```
+
+**Method 3: Drag and drop**
+- Simply drag PDF files into the `input_papers` folder
+- Spark Streaming will detect and process them automatically!
 
 ### Step 3: Check Results
 
@@ -209,10 +198,6 @@ Big Data/
 - Use environment variables for sensitive configuration
 
 ## 🐛 Troubleshooting
-
-### Kafka Connection Error
-- Ensure Kafka and Zookeeper are running
-- Check `KAFKA_BOOTSTRAP_SERVERS` in `.env`
 
 ### Groq API Error
 - Verify your API key in `.env`

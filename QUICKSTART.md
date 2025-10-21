@@ -1,6 +1,8 @@
 # Quick Start Guide
 
-Get the Journal Paper Classifier running in 5 minutes!
+Get the Journal Paper Classifier running in 3 minutes!
+
+**No Kafka needed - just Spark Streaming + file monitoring!**
 
 ## 🚀 Quick Setup
 
@@ -24,43 +26,31 @@ Add your API key:
 GROQ_API_KEY=gsk_your-key-here
 ```
 
-### 3. Start Kafka
+### 3. Start the Classifier
 
-**Terminal 1 - Start Zookeeper:**
-```powershell
-cd C:\kafka
-.\bin\windows\zookeeper-server-start.bat .\config\zookeeper.properties
-```
-
-**Terminal 2 - Start Kafka:**
-```powershell
-cd C:\kafka
-.\bin\windows\kafka-server-start.bat .\config\server.properties
-```
-
-**Terminal 3 - Create Topic:**
-```powershell
-cd C:\kafka
-.\bin\windows\kafka-topics.bat --create --topic journal-papers --bootstrap-server localhost:9092 --partitions 3 --replication-factor 1
-```
-
-### 4. Start the Classifier
-
-**Terminal 4 - Start Spark Streaming:**
+**Terminal 1 - Start Spark Streaming:**
 ```powershell
 python spark_streaming_consumer.py
 ```
 
-### 5. Submit Papers
+### 4. Submit Papers (Choose any method)
 
-**Terminal 5 - Send Papers:**
+**Method 1: Using script**
 ```powershell
 # Single paper
-python kafka_producer.py path/to/paper.pdf
+python submit_papers.py path/to/paper.pdf
 
 # All papers in a folder
-python kafka_producer.py path/to/papers/
+python submit_papers.py path/to/papers/
 ```
+
+**Method 2: Copy files**
+```powershell
+copy path\to\*.pdf input_papers\
+```
+
+**Method 3: Drag & Drop**
+- Just drag PDF files into `input_papers` folder!
 
 ## 📊 Check Results
 
@@ -69,44 +59,32 @@ Papers will be organized in `classified_papers/` folder:
 ```
 classified_papers/
 ├── Machine Learning/
-├── Deep Learning/
 ├── Cloud Computing/
 ├── IOT/
 └── Big Data/
-```
 
-## 🧪 Test Without Kafka
+## 🧰 Test the Classifier
 
-Test the classifier independently:
+Test without Spark Streaming:
 
 ```powershell
 python test_classifier.py
 ```
 
-## 🛠️ Using Helper Scripts
-
-### Windows Batch Scripts
+### Windows Batch Script
 
 **Start the system:**
 ```powershell
 start_system.bat
 ```
 
-**Setup Kafka topics:**
-```powershell
-setup_kafka.bat
-```
-
-## ⚡ One-Command Start (After Kafka is Running)
+## ⚡ One-Command Start
 
 ```powershell
 python spark_streaming_consumer.py
 ```
 
-Then in another terminal:
-```powershell
-python kafka_producer.py ./sample_papers/
-```
+Then drop PDF files into `input_papers` folder!
 
 ## 🎯 Expected Output
 
@@ -120,9 +98,6 @@ When processing a paper:
 ```
 
 ## 🐛 Common Issues
-
-**Issue: Kafka connection refused**
-- Solution: Make sure Kafka and Zookeeper are running
 
 **Issue: Groq API error**
 - Solution: Check your API key in `.env` file

@@ -1,15 +1,10 @@
 """
-Configuration file for Spark Streaming + Kafka + RAG system
+Configuration file for Spark Streaming + RAG system
 """
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-
-# Kafka Configuration
-KAFKA_BOOTSTRAP_SERVERS = os.getenv('KAFKA_BOOTSTRAP_SERVERS', 'localhost:9092')
-KAFKA_TOPIC = os.getenv('KAFKA_TOPIC', 'journal-papers')
-KAFKA_GROUP_ID = os.getenv('KAFKA_GROUP_ID', 'paper-classifier-group')
 
 # Spark Configuration
 SPARK_APP_NAME = "JournalPaperClassifier"
@@ -29,8 +24,14 @@ CATEGORIES = [
     "Big Data"
 ]
 
+# Input Directory (where you drop PDF files)
+INPUT_DIR = os.getenv('INPUT_DIR', './input_papers')
+
 # Output Directory
 OUTPUT_BASE_DIR = os.getenv('OUTPUT_BASE_DIR', './classified_papers')
+
+# Create input directory
+os.makedirs(INPUT_DIR, exist_ok=True)
 
 # Create category folders
 for category in CATEGORIES:

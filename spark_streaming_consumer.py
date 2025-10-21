@@ -1,6 +1,7 @@
 """
-Spark Streaming Consumer with Kafka Integration
+Spark Streaming Consumer with File Monitoring
 Processes journal papers using RAG-based classification
+Monitors a directory for new PDF files and processes them in real-time
 """
 import json
 import os
@@ -23,8 +24,6 @@ class SparkPaperProcessor:
         self.spark = SparkSession.builder \
             .appName(config.SPARK_APP_NAME) \
             .master(config.SPARK_MASTER) \
-            .config("spark.jars.packages", 
-                   "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.0") \
             .config("spark.streaming.stopGracefullyOnShutdown", "true") \
             .config("spark.sql.streaming.schemaInference", "true") \
             .getOrCreate()
@@ -34,8 +33,7 @@ class SparkPaperProcessor:
         print("=" * 60)
         print("Spark Streaming Paper Classifier Started")
         print("=" * 60)
-        print(f"Kafka Topic: {config.KAFKA_TOPIC}")
-        print(f"Kafka Servers: {config.KAFKA_BOOTSTRAP_SERVERS}")
+        print(f"Input Directory: {config.INPUT_DIR}")
         print(f"Output Directory: {config.OUTPUT_BASE_DIR}")
         print(f"Categories: {', '.join(config.CATEGORIES)}")
         print("=" * 60)
@@ -104,30 +102,19 @@ class SparkPaperProcessor:
             }
     
     def start_streaming(self):
-        """Start Spark Streaming from Kafka"""
+        """Start Spark Streaming with file monitoring"""
         
-        # Define schema for incoming messages
-        schema = StructType([
-            StructField("paper_path", StringType(), True),
-            StructField("filename", StringType(), True),
-            StructField("timestamp", DoubleType(), True),
-            StructField("metadata", MapType(StringType(), StringType()), True)
-        ])
+        # Create input directory if it doesn't exist
+        os.makedirs(config.INPUT_DIR, exist_ok=True)
         
-        # Read from Kafka
+        # Read PDF files from directory using Spark Streaming
+        # Monitor the input directory for new files
         df = self.spark \
             .readStream \
-            .format("kafka") \
-            .option("kafka.bootstrap.servers", config.KAFKA_BOOTSTRAP_SERVERS) \
-            .option("subscribe", config.KAFKA_TOPIC) \
-            .option("startingOffsets", "latest") \
-            .option("failOnDataLoss", "false") \
-            .load()
-        
-        # Parse JSON messages
-        parsed_df = df.select(
-            from_json(col("value").cast("string"), schema).alias("data")
-        ).select("data.*")
+            .format("binaryFile") \
+            .option("pathGlobFilter", "*.pdf") \
+            .option("maxFilesPerTrigger", 10) \
+            .load(config.INPUT_DIR)
         
         # Process each paper using foreachBatch
         def process_batch(batch_df, batch_id):
@@ -148,8 +135,11 @@ class SparkPaperProcessor:
             
             results = []
             for row in papers:
-                paper_path = row['paper_path']
-                filename = row['filename']
+                # Get file path and name from Spark's binaryFile format
+                paper_path = row['path'].replace('file:///', '').replace('file://', '')
+                filename = os.path.basename(paper_path)
+                
+                print(f"\nDetected new file: {filename}")
                 
                 # Process paper
                 result = self.process_paper_batch(paper_path, filename)
@@ -170,14 +160,15 @@ class SparkPaperProcessor:
             print(f"{'='*60}\n")
         
         # Start streaming query
-        query = parsed_df \
+        query = df \
             .writeStream \
             .foreachBatch(process_batch) \
             .outputMode("append") \
             .option("checkpointLocation", "./checkpoint") \
             .start()
         
-        print("\n🚀 Streaming started! Waiting for papers...")
+        print(f"\n🚀 Streaming started! Monitoring: {config.INPUT_DIR}")
+        print("Drop PDF files into the input directory to process them.")
         print("Press Ctrl+C to stop\n")
         
         try:
